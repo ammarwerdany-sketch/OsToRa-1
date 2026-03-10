@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="عمار الطيار">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/192/delivery-airplane.png">
+    <title>عمار الطيار ✈️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ══════════════════════════════════
+           VARIABLES
+        ══════════════════════════════════ */
+        :root {
+            --primary:#3b82f6; --primary-glow:rgba(59,130,246,.35);
+            --bg:#f8fafc; --card:#ffffff; --text:#0f172a;
+            --sub:#64748b; --border:#e2e8f0; --nav:#0f172a; --input:#f1f5f9;
+        }
+        [data-theme="dark"] {
+            --bg:#0f172a; --card:#1e293b; --text:#f1f5f9;
+            --sub:#94a3b8; --border:#334155; --nav:#020617; --input:#0f172a;
+        }
+
+        *  { box-sizing:border-box; }
+        body {
+            font-family:'Cairo',sans-serif;
+            background:var(--bg); color:var(--text);
+            -webkit-tap-highlight-color:transparent;
+            overscroll-behavior:none;
+            transition:background .3s,color .3s;
+        }
+        .safe-top { padding-top:max(env(safe-area-inset-top),40px); }
+        .safe-bot  { padding-bottom:max(env(safe-area-inset-bottom),12px); }
+
+        /* ── Navbar ── */
+        header {
+            background:rgba(15,23,42,.97);
+            backdrop-filter:blur(12px);
+            -webkit-backdrop-filter:blur(12px);
+        }
+
+        /* ── Tabs ── */
+        .tabs-bar { background:var(--bg); border-color:var(--border); transition:background .3s; }
+        .tab-item  { background:var(--card); color:var(--sub); border:1px solid var(--border); transition:all .22s; font-family:'Cairo',sans-serif; }
+        .active-tab {
+            background:var(--primary)!important; color:white!important;
+            border-color:var(--primary)!important;
+            transform:translateY(-2px);
+            box-shadow:0 10px 20px var(--primary-glow);
+        }
+
+        /* ── Cards ── */
+        .card { background:var(--card); border:1px solid var(--border); border-radius:2rem; transition:background .3s,border-color .3s; }
+        .order-card { animation:slideUp .3s ease both; transition:transform .2s,opacity .2s; }
+        .order-card:active { transform:scale(.965); opacity:.9; }
+        @keyframes slideUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ── Inputs ── */
+        .f-inp {
+            background:var(--input); border:2px solid transparent;
+            border-radius:1rem; color:var(--text); width:100%;
+            padding:.9rem 1rem; font-size:.875rem; font-family:'Cairo',sans-serif;
+            outline:none; transition:border-color .2s,background .3s;
+        }
+        .f-inp:focus { border-color:var(--primary); background:var(--card); }
+        .f-inp::placeholder { color:var(--sub); }
+
+        /* ── Toast ── */
+        #toast { transition:all .4s cubic-bezier(.18,.89,.32,1.28); transform:translate(-50%,110px); opacity:0; pointer-events:none; }
+        #toast.show { transform:translate(-50%,-16px); opacity:1; }
+
+        /* ── Splash ── */
+        #splash {
+            position:fixed; inset:0; z-index:9999;
+            background:linear-gradient(145deg,#0f172a 0%,#1e3a8a 55%,#3b82f6 100%);
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            transition:opacity .6s,transform .6s;
+        }
+        #splash.hide { opacity:0; transform:scale(1.08); pointer-events:none; }
+        .splash-ico { font-size:72px; animation:fly 1.6s ease-in-out infinite alternate; }
+        @keyframes fly { from{transform:translateY(0) rotate(-6deg)} to{transform:translateY(-18px) rotate(6deg)} }
+
+        /* ── Install Banner ── */
+        #installBanner {
+            display:none; position:fixed; bottom:92px; left:12px; right:12px; z-index:500;
+            background:linear-gradient(135deg,#1e3a8a,#3b82f6); border-radius:20px; padding:14px 16px;
+            box-shadow:0 20px 40px rgba(59,130,246,.4); animation:slideUp .4s ease;
+        }
+        #installBanner.show { display:flex; }
+
+        /* ── Bottom Nav ── */
+        #bottomNav { background:var(--card); border-top:1px solid var(--border); transition:background .3s,border-color .3s; }
+        .bnav { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:10px 0; color:var(--sub); cursor:pointer; transition:color .2s; }
+        .bnav.on { color:var(--primary); }
+
+        /* ── Status Badges ── */
+        .s-way  { background:#dbeafe; color:#1d4ed8; }
+        .s-late { background:#fef3c7; color:#b45309; }
+        .s-done { background:#dcfce7; color:#15803d; }
+        [data-theme="dark"] .s-way  { background:#1e3a8a; color:#93c5fd; }
+        [data-theme="dark"] .s-late { background:#451a03; color:#fcd34d; }
+        [data-theme="dark"] .s-done { background:#052e16; color:#86efac; }
+
+        /* ── Sort Buttons ── */
+        .s-btn { background:var(--card); border:1px solid var(--border); color:var(--sub); border-radius:.7rem; padding:.3rem .8rem; font-size:.68rem; font-weight:700; font-family:'Cairo',sans-serif; cursor:pointer; transition:all .2s; }
+        .s-btn.on { background:var(--primary); color:white; border-color:var(--primary); }
+
+        /* ── Progress Bar ── */
+        .prog-fill { background:linear-gradient(90deg,#3b82f6,#7c3aed); border-radius:99px; height:6px; transition:width .6s ease; }
+
+        /* ── Finance Gradient ── */
+        .finance-header { background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#065f46 100%); }
+
+        /* ── Misc ── */
+        .no-scroll::-webkit-scrollbar { display:none; }
+        .no-scroll { -ms-overflow-style:none; scrollbar-width:none; }
+        #offlineBadge { display:none; }
+        #offlineBadge.show { display:block; }
+        textarea { resize:none; }
+        select option { background:var(--card); color:var(--text); }
+        .fab-glow { box-shadow:0 20px 25px -5px var(--primary-glow); }
+        .ping-dot span:first-child { animation:ping 1.2s cubic-bezier(0,0,.2,1) infinite; }
+        @keyframes ping { 75%,100%{transform:scale(2);opacity:0} }
+    </style>
+</head>
+<body class="pb-24">
+
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+    <div class="splash-ico">✈️</div>
+    <h1 class="text-white text-3xl font-black mt-5 tracking-tight">عمار الطيار</h1>
+    <p class="text-blue-300 text-sm mt-2 font-bold">Smart Logistics AI ✨</p>
+    <div class="flex gap-2 mt-8">
+        <span class="w-2 h-2 bg-white/30 rounded-full animate-pulse"></span>
+        <span class="w-2 h-2 bg-white/60 rounded-full animate-pulse" style="animation-delay:.2s"></span>
+        <span class="w-2 h-2 bg-white/90 rounded-full animate-pulse" style="animation-delay:.4s"></span>
+    </div>
+</div>
+
+<!-- ═══ INSTALL ═══ -->
+<div id="installBanner" class="items-center gap-3">
+    <span class="text-2xl">📲</span>
+    <div class="flex-1">
+        <p class="text-white font-bold text-sm">ثبّت عمار الطيار على هاتفك</p>
+        <p class="text-blue-200 text-xs">يشتغل أوفلاين 🔥</p>
+    </div>
+    <button id="installBtn" class="bg-white text-blue-600 px-4 py-2 rounded-xl font-bold text-sm active:scale-95">تثبيت</button>
+    <button onclick="document.getElementById('installBanner').classList.remove('show')" class="text-white/50 px-1 text-lg">✕</button>
+</div>
+
+<!-- ═══ OFFLINE ═══ -->
+<div id="offlineBadge" class="fixed top-3 left-1/2 -translate-x-1/2 z-[300] bg-orange-500 text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-xl">
+    📵 أوفلاين — بياناتك محفوظة
+</div>
+
+<!-- ═══════════════════════════
+     NAVBAR
+═══════════════════════════ -->
+<header class="text-white safe-top sticky top-0 z-50 rounded-b-[2.5rem] shadow-2xl overflow-hidden">
+    <div class="absolute inset-0 opacity-5 pointer-events-none" style="background-image:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(255,255,255,.5) 28px,rgba(255,255,255,.5) 29px),repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(255,255,255,.5) 28px,rgba(255,255,255,.5) 29px)"></div>
+
+    <div class="px-5 pb-5 max-w-md mx-auto relative">
+        <!-- Row 1: Brand + Actions -->
+        <div class="flex justify-between items-center mb-4">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="bg-blue-500 p-3 rounded-2xl rotate-6 shadow-xl shadow-blue-500/40">
+                        <i data-lucide="plane" class="text-white" size="22"></i>
+                    </div>
+                    <span class="ping-dot absolute -top-1 -right-1 flex h-3 w-3">
+                        <span class="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500 border-2 border-[#0f172a]"></span>
+                    </span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight leading-none">عمار الطيار</h1>
+                    <p id="dateLabel" class="text-blue-300 text-[9px] font-bold uppercase tracking-widest mt-0.5"></p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <!-- Dark Mode -->
+                <button onclick="window.toggleDark()" class="bg-white/10 p-2.5 rounded-xl active:scale-90 border border-white/10">
+                    <i data-lucide="moon" size="18" id="themeIco" class="text-white"></i>
+                </button>
+                <!-- Finance Button ★ NEW ★ -->
+                <button onclick="window.openFinanceModal()" class="bg-emerald-600 p-2.5 rounded-xl shadow-lg shadow-emerald-600/30 active:scale-90 transition-all">
+                    <i data-lucide="wallet" size="18" class="text-white"></i>
+                </button>
+                <!-- AI Route -->
+                <button onclick="window.aiOptimizeRoute()" class="bg-slate-800 p-2.5 rounded-xl border border-slate-700 active:scale-90">
+                    <i data-lucide="sparkles" size="18" class="text-yellow-400"></i>
+                </button>
+                <!-- Add -->
+                <button onclick="window.openModal()" class="bg-blue-600 text-white p-2.5 rounded-xl fab-glow active:scale-90">
+                    <i data-lucide="plus" size="22"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Row 2: Stats -->
+        <div class="grid grid-cols-4 gap-2 mb-4">
+            <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                <p class="text-white font-black text-lg leading-none" id="sW">0</p>
+                <p class="text-blue-300 text-[9px] font-bold mt-0.5">طريق</p>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                <p class="text-white font-black text-lg leading-none" id="sD">0</p>
+                <p class="text-blue-300 text-[9px] font-bold mt-0.5">مؤجل</p>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                <p class="text-white font-black text-lg leading-none" id="sOk">0</p>
+                <p class="text-blue-300 text-[9px] font-bold mt-0.5">وُصّل</p>
+            </div>
+            <!-- Finance Quick Stat ★ NEW ★ -->
+            <div class="bg-emerald-600/30 rounded-xl p-2 text-center border border-emerald-500/30 cursor-pointer active:scale-95 transition-all" onclick="window.openFinanceModal()">
+                <p class="text-emerald-300 font-black text-lg leading-none" id="sProfitH">0</p>
+                <p class="text-emerald-300 text-[9px] font-bold mt-0.5">مكسبي 💰</p>
+            </div>
+        </div>
+
+        <!-- Row 3: Search -->
+        <div class="relative group">
+            <i data-lucide="search" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-blue-400 transition-colors" size="16"></i>
+            <input type="text" id="searchInput" oninput="window.renderOrders()" placeholder="ابحث بالاسم، العنوان، أو الموبايل..."
+                class="w-full bg-slate-900/50 border border-slate-700/50 rounded-2xl py-3.5 pr-10 pl-4 text-sm text-white placeholder-slate-500 outline-none focus:ring-2 focus:ring-blue-500 focus:bg-slate-900 transition-all">
+        </div>
+    </div>
+</header>
+
+<!-- ═══ TABS ═══ -->
+<div class="tabs-bar sticky top-[226px] z-40 py-3 px-4 flex gap-2 no-scroll overflow-x-auto border-b">
+    <button onclick="window.setTab('في الطريق')"   class="tab-item whitespace-nowrap px-5 py-2 rounded-2xl text-xs font-black transition-all active-tab">🚀 في الطريق</button>
+    <button onclick="window.setTab('مؤجل')"         class="tab-item whitespace-nowrap px-5 py-2 rounded-2xl text-xs font-black transition-all">⏳ مؤجل</button>
+    <button onclick="window.setTab('تم التوصيل')"  class="tab-item whitespace-nowrap px-5 py-2 rounded-2xl text-xs font-black transition-all">✅ تم التوصيل</button>
+    <button onclick="window.setTab('📊 إحصائيات')" class="tab-item whitespace-nowrap px-5 py-2 rounded-2xl text-xs font-black transition-all">📊 إحصاء</button>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<main class="max-w-md mx-auto px-4 pt-3 pb-6 space-y-3">
+
+    <!-- Progress Card -->
+    <div id="progCard" class="card p-4 hidden">
+        <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-bold" style="color:var(--sub)">تقدم اليوم</span>
+            <span class="text-xs font-black" style="color:var(--primary)" id="progPct">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full" style="background:var(--border)">
+            <div id="progBar" class="prog-fill" style="width:0%"></div>
+        </div>
+        <div class="flex justify-between mt-1.5">
+            <span class="text-[10px]" style="color:var(--sub)" id="progLbl">0 من 0</span>
+            <span class="text-[10px] font-bold text-emerald-500" id="progCod">محصّل: 0 ج</span>
+        </div>
+    </div>
+
+    <!-- Sort Toolbar -->
+    <div id="sortBar" class="hidden flex gap-2 items-center flex-wrap">
+        <span class="text-[10px] font-bold" style="color:var(--sub)">ترتيب:</span>
+        <button onclick="window.sortBy('time')"   id="sTime"   class="s-btn on">الأحدث</button>
+        <button onclick="window.sortBy('cod')"    id="sCodB"   class="s-btn">المبلغ ↓</button>
+        <button onclick="window.sortBy('urgent')" id="sUrgent" class="s-btn">🔥 العاجل</button>
+    </div>
+
+    <!-- Orders List -->
+    <div id="ordersList" class="space-y-4"></div>
+
+    <!-- Stats View -->
+    <div id="statsView" class="hidden space-y-3"></div>
+
+</main>
+
+<!-- ═══════════════════════════════════════
+     💰 FINANCE MODAL  ★ NEW ★
+═══════════════════════════════════════ -->
+<div id="financeModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/90 backdrop-blur-md" onclick="window.closeFinanceModal()"></div>
+
+    <div class="w-full max-w-sm rounded-[2.5rem] shadow-2xl z-10 overflow-hidden" style="background:var(--card)">
+
+        <!-- Finance Header -->
+        <div class="finance-header p-7 text-white text-center relative">
+            <div class="absolute inset-0 opacity-10" style="background-image:repeating-linear-gradient(45deg,transparent,transparent 10px,rgba(255,255,255,.3) 10px,rgba(255,255,255,.3) 11px)"></div>
+            <div class="relative">
+                <div class="flex justify-between items-start mb-3">
+                    <button onclick="window.toggleFinanceSettings()" class="bg-white/10 p-2 rounded-xl border border-white/10 active:scale-90">
+                        <i data-lucide="settings-2" size="18" class="text-white"></i>
+                    </button>
+                    <div class="bg-emerald-500/20 w-14 h-14 rounded-full flex items-center justify-center border-2 border-emerald-400/30">
+                        <i data-lucide="trending-up" size="28" class="text-emerald-400"></i>
+                    </div>
+                    <button onclick="window.closeFinanceModal()" class="bg-white/10 p-2 rounded-xl border border-white/10 active:scale-90">
+                        <i data-lucide="x" size="18" class="text-white"></i>
+                    </button>
+                </div>
+                <h2 class="text-xl font-black">حسابات عمار الطيار</h2>
+                <p class="text-blue-300 text-xs mt-1 font-bold" id="financeDateLbl"></p>
+            </div>
+
+            <!-- Settings Panel -->
+            <div id="financeSettings" class="hidden mt-4 bg-white/5 p-4 rounded-2xl border border-white/10 text-right">
+                <p class="text-xs font-black mb-3 text-blue-200">⚙️ تعديل مكسبك لكل أوردر</p>
+                <div class="flex gap-2">
+                    <input type="number" id="profitInput" placeholder="25" class="f-inp bg-slate-800 text-white text-center border-slate-600 flex-1" style="background:#1e293b">
+                    <button onclick="window.saveProfitRate()" class="bg-blue-600 px-4 rounded-xl text-xs font-bold text-white active:scale-90 whitespace-nowrap">حفظ</button>
+                </div>
+                <p class="text-[10px] text-blue-300/60 mt-2">المبلغ الثابت اللي بتاخده عن كل أوردر وُصّل</p>
+            </div>
+        </div>
+
+        <!-- Finance Body -->
+        <div class="p-6 space-y-4">
+
+            <!-- Delivered Count -->
+            <div class="flex justify-between items-center p-4 rounded-2xl" style="background:var(--input)">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-100 p-2 rounded-xl"><i data-lucide="package-check" size="16" class="text-blue-600"></i></div>
+                    <span class="text-sm font-bold" style="color:var(--sub)">تم التسليم</span>
+                </div>
+                <span class="text-lg font-black" style="color:var(--text)" id="fCount">0 أوردر</span>
+            </div>
+
+            <!-- COD + Profit Grid -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-4 rounded-2xl text-center" style="background:#eff6ff;border:1px solid #bfdbfe">
+                    <p class="text-[10px] font-black text-blue-600 uppercase mb-1">إجمالي التحصيل</p>
+                    <p class="text-xl font-black text-blue-900" id="fTotal">0 ج</p>
+                    <p class="text-[9px] text-blue-400 mt-0.5">COD كامل</p>
+                </div>
+                <div class="p-4 rounded-2xl text-center" style="background:#f0fdf4;border:1px solid #bbf7d0">
+                    <p class="text-[10px] font-black text-emerald-600 uppercase mb-1">مكسبي 🎉</p>
+                    <p class="text-xl font-black text-emerald-900" id="fProfit">0 ج</p>
+                    <p class="text-[9px] text-emerald-400 mt-0.5" id="fProfitDesc">0 ج × 0 أوردر</p>
+                </div>
+            </div>
+
+            <!-- Company Payout — Highlight Box -->
+            <div class="p-5 rounded-2xl text-center border-2" style="background:#fffbeb;border-color:#fcd34d">
+                <p class="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">توريد الشركة 🏢</p>
+                <p class="text-4xl font-black text-amber-900" id="fCompany">0</p>
+                <p class="text-xs font-bold text-amber-500 mt-1">جنيه مصري</p>
+                <p class="text-[9px] text-amber-400 mt-1" id="fCompanyDesc">إجمالي - مكسبك</p>
+            </div>
+
+            <!-- Pending Info -->
+            <div class="flex justify-between items-center p-3 rounded-xl" style="background:var(--input)">
+                <span class="text-xs font-bold" style="color:var(--sub)">⏳ كاش معلّق (لم يُوصَّل)</span>
+                <span class="text-sm font-black text-orange-500" id="fPending">0 ج</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button onclick="window.shareFinanceReport()" class="bg-blue-600 text-white py-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-blue-500/20">
+                    <i data-lucide="share-2" size="15"></i> مشاركة
+                </button>
+                <button onclick="window.clearDelivered()" class="py-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all" style="background:#fef2f2;color:#dc2626">
+                    <i data-lucide="trash-2" size="15"></i> تصفية الواصل
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ ADD/EDIT MODAL ═══ -->
+<div id="orderModal" class="fixed inset-0 z-[60] hidden flex items-end justify-center">
+    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-md" onclick="window.closeModal()"></div>
+    <div class="w-full max-w-md rounded-t-[2.5rem] shadow-2xl z-10 flex flex-col max-h-[96vh]" style="background:var(--card)">
+        <div class="w-10 h-1.5 rounded-full mx-auto mt-4 mb-1 shrink-0" style="background:var(--border)"></div>
+        <div class="px-6 py-3 border-b flex justify-between items-center" style="border-color:var(--border)">
+            <h2 id="modalTitle" class="text-lg font-black" style="color:var(--text)">📦 إضافة أوردر جديد</h2>
+            <button onclick="window.closeModal()" class="p-2 rounded-full active:scale-90" style="background:var(--input);color:var(--sub)">
+                <i data-lucide="x" size="18"></i>
+            </button>
+        </div>
+        <form id="orderForm" class="p-6 overflow-y-auto no-scroll space-y-4">
+            <input type="hidden" id="orderId">
+
+            <!-- Smart Parse -->
+            <div class="p-4 rounded-2xl border" style="background:var(--input);border-color:var(--border)">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-black text-blue-500 uppercase tracking-widest flex items-center gap-1.5">
+                        <span class="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
+                        المساعد الذكي ✨
+                    </span>
+                    <div class="flex gap-2">
+                        <input type="file" id="invoiceImage" accept="image/*" class="hidden" onchange="window.aiSmartParseImage(this)">
+                        <button type="button" onclick="document.getElementById('invoiceImage').click()" id="parseImgBtn"
+                            class="text-xs font-bold bg-emerald-600 text-white px-3 py-1.5 rounded-xl shadow-md active:scale-90 transition-all flex items-center gap-1">
+                            <i data-lucide="camera" size="14"></i> صورة
+                        </button>
+                        <button type="button" onclick="window.aiSmartParse()" id="parseBtn"
+                            class="text-xs font-bold bg-blue-600 text-white px-4 py-1.5 rounded-xl shadow-md active:scale-90 transition-all">
+                            تحليل النص
+                        </button>
+                    </div>
+                </div>
+                <textarea id="rawText" rows="3" placeholder="الصق رسالة العميل هنا (الاسم، الرقم، العنوان، المبلغ)..." class="f-inp text-xs"></textarea>
+                <div id="imagePreviewContainer" class="hidden mt-2 relative">
+                    <img id="imagePreview" src="" class="w-full h-32 object-cover rounded-xl border border-slate-300">
+                    <button type="button" onclick="window.clearImage()" class="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full">
+                        <i data-lucide="x" size="14"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">الاسم *</label>
+                    <input type="text" id="custName" placeholder="اسم العميل" required class="f-inp">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">المبلغ COD</label>
+                    <input type="number" id="custCod" placeholder="0.00" class="f-inp font-bold">
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">الموبايل *</label>
+                <input type="tel" id="custPhone" placeholder="01xxxxxxxxx" required dir="ltr" class="f-inp text-left">
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">العنوان بالتفصيل *</label>
+                <textarea id="custAddr" rows="2" required placeholder="المنطقة، الشارع، علامة مميزة..." class="f-inp"></textarea>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">ملاحظة (اختياري)</label>
+                <input type="text" id="custNote" placeholder="مثال: يفتح بعد الظهر" class="f-inp">
+            </div>
+
+            <!-- Urgent Toggle -->
+            <div class="flex items-center justify-between p-3 rounded-xl border" style="border-color:var(--border);background:var(--input)">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="flame" size="15" class="text-orange-500"></i>
+                    <span class="text-xs font-bold" style="color:var(--text)">أوردر عاجل 🔥</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="custUrgent" class="sr-only peer">
+                    <div class="w-10 h-5 bg-gray-300 rounded-full peer peer-checked:after:translate-x-full after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                </label>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black uppercase mb-1 block" style="color:var(--sub)">الحالة</label>
+                <select id="custSec" class="f-inp">
+                    <option value="في الطريق">🚀 في الطريق</option>
+                    <option value="مؤجل">⏳ مؤجل</option>
+                    <option value="تم التوصيل">✅ تم التوصيل</option>
+                </select>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-slate-900 text-white py-5 rounded-[2rem] font-black text-base shadow-2xl active:scale-95 transition-all flex items-center justify-center gap-3">
+                <i data-lucide="save" size="18"></i> حفظ الطلب
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ═══ STATUS MODAL ═══ -->
+<div id="statusModal" class="fixed inset-0 z-[70] hidden flex items-end justify-center">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="window.closeStatusModal()"></div>
+    <div class="w-full max-w-md rounded-t-[2rem] shadow-2xl z-10 p-5 space-y-2" style="background:var(--card)">
+        <p class="text-center font-black text-sm mb-4" style="color:var(--text)">تغيير حالة الأوردر</p>
+        <button onclick="window.changeStatus('في الطريق')"  class="w-full py-4 rounded-2xl font-bold text-sm active:scale-95 s-way">🚀 في الطريق</button>
+        <button onclick="window.changeStatus('مؤجل')"        class="w-full py-4 rounded-2xl font-bold text-sm active:scale-95 s-late">⏳ مؤجل</button>
+        <button onclick="window.changeStatus('تم التوصيل')" class="w-full py-4 rounded-2xl font-bold text-sm active:scale-95 s-done">✅ تم التوصيل</button>
+        <button onclick="window.closeStatusModal()" class="w-full py-3 rounded-2xl font-bold text-sm active:scale-95" style="background:var(--input);color:var(--sub)">إلغاء</button>
+    </div>
+</div>
+
+<!-- ═══ REPORT MODAL ═══ -->
+<div id="reportModal" class="fixed inset-0 z-[70] hidden flex items-end justify-center">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="window.closeReportModal()"></div>
+    <div class="w-full max-w-md rounded-t-[2rem] shadow-2xl z-10 p-5" style="background:var(--card)">
+        <p class="font-black text-base text-center mb-4" style="color:var(--text)">📋 تقرير عمار الطيار</p>
+        <div id="reportText" class="text-xs p-4 rounded-2xl border mb-4 leading-loose" style="background:var(--input);border-color:var(--border);color:var(--text);white-space:pre-wrap;max-height:40vh;overflow-y:auto;font-family:'Cairo',sans-serif;direction:rtl"></div>
+        <div class="flex gap-2">
+            <button onclick="window.shareReport('wa')"   class="flex-1 bg-green-500 text-white py-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 active:scale-95">
+                <i data-lucide="message-circle" size="15"></i> واتساب
+            </button>
+            <button onclick="window.shareReport('copy')" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 active:scale-95">
+                <i data-lucide="copy" size="15"></i> نسخ
+            </button>
+            <button onclick="window.closeReportModal()" class="px-4 rounded-2xl font-bold text-xs" style="background:var(--input);color:var(--sub)">✕</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div id="toast" class="fixed bottom-24 left-1/2 z-[100] bg-slate-900/95 backdrop-blur-md text-white px-6 py-3.5 rounded-full text-xs font-bold shadow-2xl flex items-center gap-2 whitespace-nowrap border border-slate-700">
+    <div class="bg-blue-500 p-1 rounded-lg"><i data-lucide="bell" size="13"></i></div>
+    <span id="toastMsg">تم</span>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══ -->
+<div id="bottomNav" class="fixed bottom-0 left-0 right-0 z-50 flex safe-bot">
+    <button onclick="window.setTab('في الطريق')"   class="bnav on" id="bn0"><i data-lucide="truck" size="20"></i><span style="font-size:9px;font-weight:700">الطريق</span></button>
+    <button onclick="window.setTab('مؤجل')"         class="bnav"    id="bn1"><i data-lucide="clock" size="20"></i><span style="font-size:9px;font-weight:700">مؤجل</span></button>
+    <button onclick="window.openModal()" class="bnav">
+        <div class="bg-blue-600 p-3 rounded-2xl -mt-5 shadow-2xl fab-glow">
+            <i data-lucide="plus" size="22" class="text-white"></i>
+        </div>
+    </button>
+    <button onclick="window.openFinanceModal()"     class="bnav"    id="bn4"><i data-lucide="wallet" size="20"></i><span style="font-size:9px;font-weight:700">حسابات</span></button>
+    <button onclick="window.setTab('📊 إحصائيات')" class="bnav"    id="bn3"><i data-lucide="bar-chart-2" size="20"></i><span style="font-size:9px;font-weight:700">إحصاء</span></button>
+</div>
+
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
