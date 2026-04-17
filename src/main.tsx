@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import Tesseract from 'tesseract.js';
 
 // Initialize Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -135,10 +136,11 @@ function saveProfitRate() {
 }
 
 function clearDelivered() {
-    if (!confirm('مسح كل الأوردرات المُوصَّلة وبدء حساب جديد؟')) return;
-    orders = orders.filter(o => o.section !== 'تم التوصيل');
-    saveData(); renderOrders(); closeFinanceModal();
-    showToast('تمت التصفية — حساب جديد ✅');
+    showConfirm('مسح كل الأوردرات المُوصَّلة وبدء حساب جديد؟', () => {
+        orders = orders.filter(o => o.section !== 'تم التوصيل');
+        saveData(); renderOrders(); closeFinanceModal();
+        showToast('تمت التصفية — حساب جديد ✅');
+    });
 }
 
 function shareFinanceReport() {
@@ -213,54 +215,65 @@ async function aiSmartParseImage(input: HTMLInputElement) {
     // Show preview
     const reader = new FileReader();
     reader.onload = async (e) => {
-        const base64Data = (e.target?.result as string).split(',')[1];
-        const mimeType = file.type;
+        const imgSrc = e.target?.result as string;
         
         const previewContainer = document.getElementById('imagePreviewContainer');
         const previewImg = document.getElementById('imagePreview') as HTMLImageElement;
         if (previewContainer && previewImg) {
-            previewImg.src = e.target?.result as string;
+            previewImg.src = imgSrc;
             previewContainer.classList.remove('hidden');
         }
 
         try {
-            const response = await ai.models.generateContent({
-                model: 'gemini-3.1-pro-preview',
-                contents: [
-                    {
-                        inlineData: {
-                            data: base64Data,
-                            mimeType: mimeType
-                        }
-                    },
-                    "استخرج بيانات الفاتورة أو الطلب من هذه الصورة. أحتاج إلى: الاسم، رقم الهاتف، العنوان، والمبلغ الإجمالي (COD)."
-                ],
-                config: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: Type.OBJECT,
-                        properties: {
-                            name: { type: Type.STRING },
-                            phone: { type: Type.STRING },
-                            address: { type: Type.STRING },
-                            cod: { type: Type.NUMBER }
-                        }
-                    }
-                }
-            });
+            showToast('جاري قراءة الصورة محلياً... قد يستغرق بعض الوقت ⏳');
+            
+            const { data: { text } } = await Tesseract.recognize(
+                imgSrc,
+                'ara+eng',
+                { logger: m => console.log(m) }
+            );
 
-            const text = response.text;
-            if (text) {
-                const d = JSON.parse(text);
-                if (d.name) (document.getElementById('custName') as HTMLInputElement).value = d.name;
-                if (d.phone) (document.getElementById('custPhone') as HTMLInputElement).value = d.phone;
-                if (d.address) (document.getElementById('custAddr') as HTMLInputElement).value = d.address;
-                if (d.cod) (document.getElementById('custCod') as HTMLInputElement).value = d.cod.toString();
-                showToast('تم استخراج البيانات من الصورة بنجاح! ✨');
+            // Local Regex Parsing
+            const phoneMatch = text.match(/(0\d[\s\-]?\d{9}|\+2\d{11})/);
+            const codMatch = text.match(/([0-9\.,]{2,6})\s*(جنيه|ج\.م|EGP|LE|ج)/i) || 
+                             text.match(/(?:المبلغ|حساب|الاجمالي|اجمالي|cod)[\s:]*([0-9\.,]{2,6})/i);
+            
+            let phone = phoneMatch ? phoneMatch[1].replace(/[\s\-]/g,'') : '';
+            let codStr = codMatch ? (codMatch[1] || codMatch[2]).replace(/[^\d]/g, '') : '';
+            
+            let name = '';
+            let address = '';
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+            
+            for (const line of lines) {
+                if (/(اسم|العميل|المستلم)/i.test(line)) {
+                    let n = line.replace(/.*(اسم|العميل|المستلم)[\s:]*/i, '').replace(/[-_=*]/g, '').trim();
+                    if (n && !name && n.length > 2) name = n;
+                }
+                if (/(عنوان|منطقة|شارع|محافظة|مدينة)/i.test(line)) {
+                    let a = line.replace(/.*(عنوان|منطقة|شارع|محافظة|مدينة)[\s:]*/i, '').replace(/[-_=*]/g, '').trim();
+                    if (a && !address && a.length > 5) address = a;
+                }
             }
+            
+            // Fallback address picking
+            if (!address && lines.length > 0) {
+                const longLines = lines.filter(l => l.length > 15 && !l.includes(phone) && !/(اسم|مبلغ|سعر)/i.test(l));
+                if (longLines.length > 0) {
+                    address = longLines[0];
+                }
+            }
+
+            if (name) (document.getElementById('custName') as HTMLInputElement).value = name;
+            if (phone) (document.getElementById('custPhone') as HTMLInputElement).value = phone;
+            if (address) (document.getElementById('custAddr') as HTMLInputElement).value = address;
+            if (codStr) (document.getElementById('custCod') as HTMLInputElement).value = codStr;
+            
+            showToast('تم استخراج البيانات من الصورة محلياً بنجاح! ✨');
+            
         } catch (error) {
             console.error(error);
-            showToast('خطأ في تحليل الصورة');
+            showToast('خطأ في تحليل الصورة محلياً');
         } finally {
             btn.innerHTML = orig;
             btn.disabled = false;
@@ -621,15 +634,17 @@ function editOrder(id: string) {
 }
 
 function deleteOrder(id: string) {
-    if (!confirm('حذف هذا الأوردر؟')) return;
-    orders = orders.filter(o => o.id !== id);
-    saveData(); renderOrders(); showToast('تم الحذف 🗑️');
+    showConfirm('حذف هذا الأوردر؟', () => {
+        orders = orders.filter(o => o.id !== id);
+        saveData(); renderOrders(); showToast('تم الحذف 🗑️');
+    });
 }
 
 function confirmClear() {
-    if (!confirm('مسح كل الأوردرات المُوصَّلة؟ لا يمكن التراجع.')) return;
-    orders = orders.filter(o => o.section !== 'تم التوصيل');
-    saveData(); renderOrders(); showToast('تم المسح ✅');
+    showConfirm('مسح كل الأوردرات المُوصَّلة؟ لا يمكن التراجع.', () => {
+        orders = orders.filter(o => o.section !== 'تم التوصيل');
+        saveData(); renderOrders(); showToast('تم المسح ✅');
+    });
 }
 
 /* ══ STATUS MODAL ══ */
@@ -650,6 +665,27 @@ function changeStatus(status: string) {
 }
 
 /* ══ MODAL HELPERS ══ */
+function showConfirm(message: string, onConfirm: () => void) {
+    const modal = document.getElementById('confirmModal');
+    const msgEl = document.getElementById('confirmMessage');
+    const yesBtn = document.getElementById('confirmYesBtn');
+    
+    if (modal && msgEl && yesBtn) {
+        msgEl.innerText = message;
+        yesBtn.onclick = () => {
+            closeConfirmModal();
+            onConfirm();
+        };
+        modal.classList.remove('hidden');
+        // @ts-ignore
+        if (window.lucide) window.lucide.createIcons();
+    }
+}
+
+function closeConfirmModal() {
+    document.getElementById('confirmModal')?.classList.add('hidden');
+}
+
 function openModal()  { document.getElementById('orderModal')!.classList.remove('hidden'); 
     // @ts-ignore
     if (window.lucide) window.lucide.createIcons(); 
@@ -693,6 +729,8 @@ function openMaps(addr: string) { window.open(`https://maps.google.com?q=${addr}
 (window as any).aiSmartParseImage = aiSmartParseImage;
 (window as any).clearImage = clearImage;
 (window as any).closeModal = closeModal;
+(window as any).showConfirm = showConfirm;
+(window as any).closeConfirmModal = closeConfirmModal;
 (window as any).closeStatusModal = closeStatusModal;
 (window as any).changeStatus = changeStatus;
 (window as any).closeReportModal = closeReportModal;
